@@ -1,0 +1,197 @@
+AgenticAI - Complete File Structure
+====================================
+
+AgenticAI/
+│
+├── 📝 Documentation & Setup
+│   ├── README.md                          # Main documentation
+│   ├── QUICKSTART.md                      # 3-minute setup guide
+│   ├── ARCHITECTURE.md                    # System architecture & diagrams
+│   ├── PROJECT_SUMMARY.md                 # Technical overview
+│   ├── IMPLEMENTATION_CHECKLIST.md        # Feature checklist
+│   ├── COMPLETION_SUMMARY.md              # Final summary
+│   └── FILE_TREE.txt                      # This file
+│
+├── 🚀 Entry Points
+│   ├── main.py                            # FastAPI application
+│   ├── start.sh                           # Quick start script (executable)
+│   ├── test_setup.py                      # Setup verification
+│   └── example_usage.py                   # API usage examples
+│
+├── ⚙️ Configuration
+│   ├── .env.template                      # Environment config template
+│   ├── requirements.txt                   # Python dependencies
+│   └── .gitignore                         # Git exclusions
+│
+├── 📁 config/                             # Application Configuration
+│   ├── __init__.py
+│   └── settings.py                        # Pydantic settings (env vars)
+│
+├── 📁 database/                           # Database Layer
+│   ├── __init__.py
+│   ├── models.py                          # SQLAlchemy ORM models
+│   │   ├── ParentTicket
+│   │   ├── Task
+│   │   ├── TaskStatusHistory
+│   │   └── Notification
+│   ├── schemas.py                         # Pydantic validation schemas
+│   │   ├── TaskCreate, TaskUpdate, TaskResponse
+│   │   ├── ParentTicketCreate, ParentTicketResponse
+│   │   ├── WorkflowExecuteRequest, WorkflowExecuteResponse
+│   │   └── SessionResponse, SessionDeleteResponse
+│   ├── db_connection.py                   # Async database connection
+│   └── migrations/                        # Alembic migrations (empty)
+│
+├── 📁 services/                           # Business Logic Layer
+│   ├── __init__.py
+│   ├── task_service.py                    # Task CRUD & business logic
+│   │   ├── create_task()
+│   │   ├── get_task_by_id()
+│   │   ├── get_tasks_by_parent_ticket()
+│   │   ├── update_task_status()
+│   │   └── get_workflow_progress()
+│   ├── session_service.py                 # Session management
+│   │   ├── get_or_create_parent_ticket()
+│   │   ├── update_parent_ticket_status()
+│   │   └── delete_parent_ticket()
+│   ├── notification_service.py            # REST notifications
+│   │   ├── send_notification()
+│   │   ├── Retry with exponential backoff
+│   │   └── Notification tracking
+│   └── automation_service.py              # Automation interface (stub)
+│       ├── check_automation()             # Check automation status
+│       ├── trigger_automation()           # Trigger automation
+│       └── cancel_automation()            # Cancel automation
+│
+├── 📁 agents/                             # Google ADK Agents
+│   ├── __init__.py
+│   ├── base_agent.py                      # Shared agent configuration
+│   │   ├── SHARED_TOOLS
+│   │   └── create_base_agent()
+│   ├── systemize_agent.py                 # SYSTEMIZE operator agent
+│   │   └── create_systemize_agent()
+│   ├── manual_notifier_agent.py           # MANUAL operator agent
+│   │   └── create_manual_notifier_agent()
+│   ├── parallelize_coordinator_agent.py   # PARALLELIZE operator agent
+│   │   └── create_parallelize_agent()
+│   └── workflow_orchestrator.py           # Master workflow orchestrator
+│       ├── WorkflowOrchestrator class
+│       ├── prepare_tasks()
+│       ├── create_workflow_agent()
+│       └── execute() - Main workflow execution
+│
+├── 📁 tools/                              # ADK Tools
+│   ├── __init__.py
+│   ├── task_status_tool.py                # Update task status
+│   │   ├── update_task_status_impl()
+│   │   └── task_status_tool (ADK Tool)
+│   ├── notification_tool.py               # Send notifications
+│   │   ├── send_notification_impl()
+│   │   └── notification_tool (ADK Tool)
+│   └── automation_check_tool.py           # Check automation
+│       ├── check_automation_impl()
+│       └── automation_check_tool (ADK Tool)
+│
+├── 📁 api/                                # REST API Layer
+│   ├── __init__.py
+│   ├── dependencies.py                    # FastAPI dependencies
+│   │   └── get_db()
+│   └── routes/
+│       ├── __init__.py
+│       ├── tasks.py                       # Task management endpoints
+│       │   ├── POST /api/v1/tasks/create
+│       │   ├── GET  /api/v1/tasks/{parent_ticket}
+│       │   └── POST /api/v1/tasks/{task_id}/status
+│       ├── workflows.py                   # Workflow execution endpoints
+│       │   ├── POST /api/v1/workflows/execute
+│       │   └── GET  /api/v1/workflows/{parent_ticket}/status
+│       └── sessions.py                    # Session management endpoints
+│           ├── GET    /api/v1/sessions/{parent_ticket}
+│           └── DELETE /api/v1/sessions/{parent_ticket}
+│
+├── 📁 utils/                              # Utilities
+│   ├── __init__.py
+│   ├── enums.py                           # Enumerations
+│   │   ├── TaskStatus (to_do, in_progress, completed)
+│   │   ├── TaskOperator (SYSTEMIZE, MANUAL, PARALLELIZE)
+│   │   ├── ParentTicketStatus (active, completed, cancelled)
+│   │   ├── NotificationStatus (pending, sent, failed)
+│   │   └── WorkflowPhase (preparation, parallelize, systemize, manual, completed, failed)
+│   └── logger.py                          # Structured logging
+│       ├── setup_logging()
+│       └── get_logger()
+│
+├── 📁 tests/                              # Test Suite (structure only)
+│   ├── __init__.py
+│   ├── test_agents/
+│   │   └── __init__.py
+│   ├── test_api/
+│   │   └── __init__.py
+│   └── test_services/
+│       └── __init__.py
+│
+├── 📁 data/                               # Database Storage (gitignored)
+│   └── tasks.db                           # SQLite database (auto-created)
+│
+└── 📁 LoopAgent/                          # Legacy directory (empty)
+
+=============================================================================
+FILE COUNTS:
+=============================================================================
+Python Files (.py):        37
+Documentation (.md):       6
+Configuration:             3 (.env.template, requirements.txt, .gitignore)
+Scripts (.sh):             1
+Total Files:              47+
+
+=============================================================================
+CODE STATISTICS:
+=============================================================================
+Total Lines of Python:    2,550+
+Database Models:          4 tables
+API Endpoints:            8 routes
+ADK Agents:               5 agents
+ADK Tools:                3 tools
+Services:                 4 services
+
+=============================================================================
+KEY DIRECTORIES EXPLAINED:
+=============================================================================
+
+config/       → Environment configuration using Pydantic
+database/     → SQLAlchemy models, Pydantic schemas, DB connection
+services/     → Business logic layer (task, session, notification, automation)
+agents/       → Google ADK agents (orchestrator, systemize, manual, parallelize)
+tools/        → ADK tools for agents to interact with system
+api/          → FastAPI routes and dependencies
+utils/        → Shared utilities (enums, logging)
+tests/        → Test structure (ready for pytest)
+data/         → SQLite database storage (auto-created, gitignored)
+
+=============================================================================
+IMPORT HIERARCHY:
+=============================================================================
+
+main.py
+  └─ api/routes/* (tasks, workflows, sessions)
+      └─ services/* (task_service, session_service, notification_service)
+          └─ database/* (models, db_connection)
+              └─ utils/* (enums, logger)
+
+agents/workflow_orchestrator.py
+  └─ agents/* (systemize, manual, parallelize agents)
+      └─ tools/* (task_status, notification, automation_check)
+          └─ services/*
+
+=============================================================================
+WORKFLOW EXECUTION PATH:
+=============================================================================
+
+1. Client → POST /api/v1/workflows/execute
+2. api/routes/workflows.py → WorkflowOrchestrator
+3. WorkflowOrchestrator.prepare_tasks() → TaskService
+4. WorkflowOrchestrator.execute() → MasterWorkflowAgent
+5. MasterWorkflowAgent → ParallelAgent → LoopAgent → SequentialAgent
+6. Agents → ADK Tools → Services → Database
+
+=============================================================================
