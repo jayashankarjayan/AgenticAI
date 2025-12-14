@@ -130,7 +130,7 @@ async def main():
         else:
             print(f"✗ Failed to get status: {status_response.text}")
 
-        # 5. Simulate MANUAL task completion
+        # 5. Simulate MANUAL task completion (two-step process)
         print("\n5. Simulating MANUAL task completion...")
         # Find a MANUAL task
         tasks_response = await client.get(f"{API_BASE}/tasks/TICKET-12345")
@@ -140,6 +140,26 @@ async def main():
 
             if manual_tasks:
                 task_id = manual_tasks[0]["id"]
+
+                # Step 1: Move to in_progress
+                print(f"  Step 1: Moving task {task_id} to in_progress...")
+                update_response = await client.post(
+                    f"{API_BASE}/tasks/{task_id}/status",
+                    json={
+                        "status": "in_progress",
+                        "worknotes": "Manager reviewing",
+                        "changed_by": "manager@example.com",
+                    },
+                )
+
+                if update_response.status_code == 200:
+                    data = update_response.json()
+                    print(f"  ✓ {data['previous_status']} → {data['current_status']}")
+                else:
+                    print(f"  ✗ Failed to update task: {update_response.text}")
+
+                # Step 2: Move to completed
+                print(f"  Step 2: Moving task {task_id} to completed...")
                 update_response = await client.post(
                     f"{API_BASE}/tasks/{task_id}/status",
                     json={
@@ -151,10 +171,9 @@ async def main():
 
                 if update_response.status_code == 200:
                     data = update_response.json()
-                    print(f"✓ Task {task_id} status updated")
-                    print(f"  {data['previous_status']} → {data['current_status']}")
+                    print(f"  ✓ {data['previous_status']} → {data['current_status']}")
                 else:
-                    print(f"✗ Failed to update task: {update_response.text}")
+                    print(f"  ✗ Failed to update task: {update_response.text}")
 
         # 6. Get session details
         print("\n6. Getting session details...")

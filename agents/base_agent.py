@@ -1,11 +1,16 @@
 """
 Base agent configuration and shared settings.
 """
+import os
 from google.adk.agents import LlmAgent
 from config.settings import settings
 from tools.task_status_tool import task_status_tool
 from tools.notification_tool import notification_tool
 from tools.automation_check_tool import automation_check_tool
+
+# Set the API key as environment variable for Google ADK
+if settings.google_api_key:
+    os.environ['GOOGLE_API_KEY'] = settings.google_api_key
 
 
 # Shared tools for all agents

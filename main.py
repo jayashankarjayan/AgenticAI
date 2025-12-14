@@ -1,6 +1,7 @@
 """
 FastAPI application entry point.
 """
+import os
 from contextlib import asynccontextmanager
 from fastapi import FastAPI
 from fastapi.middleware.cors import CORSMiddleware
@@ -13,6 +14,11 @@ from utils.logger import setup_logging, get_logger
 # Setup logging
 setup_logging(log_level=settings.log_level, json_logs=False)
 logger = get_logger(__name__)
+
+# Set Google API key in environment for ADK
+if settings.google_api_key:
+    os.environ['GOOGLE_API_KEY'] = settings.google_api_key
+    logger.info("Google API key configured")
 
 
 @asynccontextmanager

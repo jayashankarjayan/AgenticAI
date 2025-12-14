@@ -1,8 +1,12 @@
 """
 Workflow orchestrator using SequentialAgent, LoopAgent, and ParallelAgent.
 """
+import os
 from typing import List, Dict, Any
-from google.adk.agents import LlmAgent, SequentialAgent, LoopAgent, ParallelAgent, InvocationContext, Agent
+from google.adk.agents import LlmAgent, SequentialAgent, LoopAgent, ParallelAgent, Agent
+from google.adk import Runner
+from google.adk.sessions import InMemorySessionService
+from google.genai import types
 from database.db_connection import AsyncSessionLocal
 from services.task_service import TaskService
 from utils.enums import TaskOperator
@@ -11,6 +15,11 @@ from agents.manual_notifier_agent import create_manual_notifier_agent
 from agents.parallelize_coordinator_agent import create_parallelize_agent
 from agents.base_agent import create_base_agent
 from utils.logger import get_logger
+from config.settings import settings
+
+# Ensure API key is set in environment
+if settings.google_api_key:
+    os.environ['GOOGLE_API_KEY'] = settings.google_api_key
 
 logger = get_logger(__name__)
 
@@ -18,9 +27,10 @@ logger = get_logger(__name__)
 class WorkflowOrchestrator:
     """Orchestrates task workflow using ADK multi-agent patterns."""
 
-    def __init__(self, parent_ticket: str, notification_endpoint: str = None):
+    def __init__(self, parent_ticket: str, notification_endpoint: str = None, api_key: str = None):
         self.parent_ticket = parent_ticket
         self.notification_endpoint = notification_endpoint
+        self.api_key = api_key
 
     async def prepare_tasks(self) -> Dict[str, List[Dict[str, Any]]]:
         """
@@ -117,37 +127,64 @@ class WorkflowOrchestrator:
             # Prepare tasks
             tasks_by_operator = await self.prepare_tasks()
 
-            # Create context
-            context = InvocationContext(
-                session_id=f"session_{self.parent_ticket}",
-                user_id=self.parent_ticket,
-            )
-
-            # Store in context state
-            context.state["parent_ticket"] = self.parent_ticket
-            context.state["tasks_by_operator"] = tasks_by_operator
-            context.state["notification_endpoint"] = self.notification_endpoint
-
             # Create and execute workflow
             workflow_agent = self.create_workflow_agent()
 
-            # Execute workflow
-            result = await workflow_agent.run_async(
-                f"Process all tasks for {self.parent_ticket}. "
-                f"Handle PARALLELIZE tasks first, then SYSTEMIZE tasks, then MANUAL tasks.",
-                context=context,
+            # Create session service and runner
+            session_service = InMemorySessionService()
+            runner = Runner(
+                app_name="adk-task-management",
+                agent=workflow_agent,
+                session_service=session_service,
             )
+
+            # Store task data in state (shared state across all invocations)
+            state = {
+                "parent_ticket": self.parent_ticket,
+                "tasks_by_operator": tasks_by_operator,
+                "notification_endpoint": self.notification_endpoint,
+            }
+
+            # Create session first
+            session_id = f"session_{self.parent_ticket}"
+            await session_service.create_session(
+                app_name="adk-task-management",
+                user_id=self.parent_ticket,
+                session_id=session_id,
+                state=state,
+            )
+
+            # Execute workflow
+            prompt_text = (
+                f"Process all tasks for {self.parent_ticket}. "
+                f"Handle PARALLELIZE tasks first, then SYSTEMIZE tasks, then MANUAL tasks."
+            )
+
+            # Create Content object for new_message
+            prompt = types.Content(
+                parts=[types.Part(text=prompt_text)],
+                role="user"
+            )
+
+            result_text = ""
+            async for event in runner.run_async(
+                user_id=self.parent_ticket,
+                session_id=session_id,
+                new_message=prompt,
+            ):
+                # Collect events/responses
+                result_text += str(event)
 
             logger.info(
                 "Workflow execution completed",
                 parent_ticket=self.parent_ticket,
-                result=str(result)[:200],
+                result=result_text[:200],
             )
 
             return {
                 "success": True,
                 "parent_ticket": self.parent_ticket,
-                "result": str(result),
+                "result": result_text,
                 "tasks_processed": sum(len(v) for v in tasks_by_operator.values()),
             }
 
